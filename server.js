@@ -1,4 +1,4 @@
-// Caldera proxy server
+// FKAS AI proxy server
 // Holds your AKI.IO API key on the server side and forwards chat
 // requests from the browser. The key never reaches the browser.
 //
@@ -47,7 +47,18 @@ app.post('/api/chat', async (req, res) => {
       })
     });
 
-    const data = await response.json();
+    // Read the raw text first — AKI.IO sometimes returns plain text
+    // (e.g. rate-limit notices, gateway errors) instead of JSON.
+    const rawText = await response.text();
+    let data;
+    try {
+      data = JSON.parse(rawText);
+    } catch (parseErr) {
+      console.error('AKI.IO returned non-JSON response:', rawText.slice(0, 300));
+      return res.status(502).json({
+        error: 'AKI.IO sent back an unexpected response (likely a temporary rate limit or outage). Try again in a moment.'
+      });
+    }
 
     if (!response.ok) {
       console.error('AKI.IO API error:', data);
@@ -68,5 +79,5 @@ app.post('/api/chat', async (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`\nCaldera running at http://localhost:${PORT}\n`);
+  console.log(`\nFKAS AI running at http://localhost:${PORT}\n`);
 });
